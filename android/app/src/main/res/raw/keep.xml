@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Giữ lại drawable chỉ được tham chiếu theo tên từ Dart (geolocator foreground notification)
+     để không bị loại bỏ khi bật resource shrinking ở bản release. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_stat_location" />

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "54002573655",
+    "project_id": "friendmap-33d2be",
+    "storage_bucket": "friendmap-33d2be.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:54002573655:android:d29cf12b8041753f1dde12",
+        "android_client_info": {
+          "package_name": "com.friendmap.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6D_riBE7nIoEH6GamQTxapBfgfexZVVo"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

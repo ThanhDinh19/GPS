@@ -1,0 +1,277 @@
+rules_version = '2';
+
+// =============================================================================
+// FriendMap — Firestore Security Rules
+//
+// Nguyên tắc:
+// - Mặc định TỪ CHỐI mọi thứ không được khai báo.
+// - Vị trí chỉ đọc được từng tài liệu (get), KHÔNG BAO GIỜ list cả collection.
+// - Người xem phải là bạn bè đã chấp nhận VÀ được chủ vị trí cho phép.
+// - ID tài liệu có tính xác định (friendships/{a_b}, friendRequests/{from_to})
+//   để rules tự tính đường dẫn và chống trùng lặp.
+// Test: firestore-tests/rules.test.mjs
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------------- helpers
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function me() {
+      return request.auth.uid;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && me() == uid;
+    }
+
+    function docPath(collectionName, id) {
+      return /databases/$(database)/documents/$(collectionName)/$(id);
+    }
+
+    // ID friendship: 2 uid sắp xếp tăng dần, nối bằng '_'.
+    function pairId(a, b) {
+      return a < b ? a + '_' + b : b + '_' + a;
+    }
+
+    function areFriends(a, b) {
+      return exists(docPath('friendships', pairId(a, b)));
+    }
+
+    function hasBlocked(owner, other) {
+      return exists(/databases/$(database)/documents/blocks/$(owner)/blocked/$(other));
+    }
+
+    // ID dạng "uidA_uidB" có chứa uid của người gọi.
+    function idHasMe(id) {
+      return signedIn() && me() in id.split('_');
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    function isValidUsername(name) {
+      return name is string && name.matches('^[a-z0-9._]{3,20}$');
+    }
+
+    function isValidDisplayName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 50;
+    }
+
+    // ------------------------------------------------------------------ users
+    // Hồ sơ công khai cho người đã đăng nhập (để tìm kiếm & hiển thị bạn bè).
+    match /users/{uid} {
+      allow read: if signedIn();
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'username', 'displayName', 'photoUrl', 'createdAt', 'lastSeenAt'])
+        && request.resource.data.uid == uid
+        && isValidUsername(request.resource.data.username)
+        && isValidDisplayName(request.resource.data.displayName)
+        && request.resource.data.createdAt == request.time
+        // username phải được giữ chỗ cho chính mình trong cùng transaction
+        && getAfter(docPath('usernames', request.resource.data.username)).data.uid == uid;
+
+      // Username KHÔNG được đổi.
+      allow update: if isOwner(uid)
+        && changedOnly(['displayName', 'photoUrl', 'lastSeenAt'])
+        && isValidDisplayName(request.resource.data.displayName)
+        && (request.resource.data.photoUrl == null || request.resource.data.photoUrl is string);
+
+      allow delete: if isOwner(uid);
+    }
+
+    // -------------------------------------------------------------- usernames
+    // Bảng giữ chỗ username → uid, bảo đảm username là duy nhất.
+    match /usernames/{name} {
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && isValidUsername(name)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == me()
+        && getAfter(docPath('users', me())).data.username == name;
+
+      allow update: if false;
+      allow delete: if signedIn() && resource.data.uid == me();
+    }
+
+    // -------------------------------------------------------------- fcmTokens
+    // Token thông báo đẩy — chỉ chủ sở hữu (Cloud Functions dùng Admin SDK).
+    match /fcmTokens/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['tokens', 'updatedAt'])
+        && request.resource.data.tokens is list
+        && request.resource.data.tokens.size() <= 20;
+    }
+
+    // ----------------------------------------------------------------- blocks
+    match /blocks/{uid}/blocked/{otherUid} {
+      allow read, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && otherUid != uid
+        && request.resource.data.keys().hasOnly(['createdAt']);
+      allow update: if false;
+    }
+
+    // --------------------------------------------------------- friendRequests
+    match /friendRequests/{reqId} {
+      function canRequest(from, to) {
+        return to != from
+          && exists(docPath('users', to))
+          && !areFriends(from, to)
+          && !hasBlocked(to, from)
+          && !hasBlocked(from, to);
+      }
+
+      allow get: if idHasMe(reqId);
+      // Truy vấn phải lọc theo fromUid == me hoặc toUid == me.
+      allow list: if signedIn()
+        && (resource.data.fromUid == me() || resource.data.toUid == me());
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(
+             ['fromUid', 'toUid', 'status', 'createdAt', 'updatedAt'])
+        && request.resource.data.fromUid == me()
+        && request.resource.data.toUid is string
+        && reqId == me() + '_' + request.resource.data.toUid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && canRequest(me(), request.resource.data.toUid);
+
+      allow update: if signedIn()
+        && request.resource.data.updatedAt == request.time
+        && (
+          // Người nhận chấp nhận / từ chối lời mời đang chờ.
+          (me() == resource.data.toUid
+            && resource.data.status == 'pending'
+            && request.resource.data.status in ['accepted', 'declined']
+            && changedOnly(['status', 'updatedAt']))
+          // Người gửi hủy lời mời đang chờ.
+          || (me() == resource.data.fromUid
+            && resource.data.status == 'pending'
+            && request.resource.data.status == 'cancelled'
+            && changedOnly(['status', 'updatedAt']))
+          // Người gửi gửi lại (sau khi bị từ chối / đã hủy / từng là bạn).
+          || (me() == resource.data.fromUid
+            && resource.data.status != 'pending'
+            && request.resource.data.status == 'pending'
+            && changedOnly(['status', 'updatedAt', 'createdAt'])
+            && canRequest(me(), resource.data.toUid))
+        );
+
+      allow delete: if idHasMe(reqId);
+    }
+
+    // ------------------------------------------------------------ friendships
+    match /friendships/{fid} {
+      function otherMember(members) {
+        return members[0] == me() ? members[1] : members[0];
+      }
+
+      // Chỉ tạo được khi chấp nhận lời mời đang chờ TỪ người kia trong cùng transaction.
+      function acceptsPendingRequestFrom(other) {
+        let path = docPath('friendRequests', other + '_' + me());
+        return get(path).data.status == 'pending'
+          && getAfter(path).data.status == 'accepted';
+      }
+
+      allow get: if idHasMe(fid);
+      allow list: if signedIn() && me() in resource.data.members;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['members', 'status', 'createdAt'])
+        && request.resource.data.members is list
+        && request.resource.data.members.size() == 2
+        && me() in request.resource.data.members
+        && request.resource.data.members[0] < request.resource.data.members[1]
+        && fid == request.resource.data.members[0] + '_' + request.resource.data.members[1]
+        && request.resource.data.status == 'accepted'
+        && acceptsPendingRequestFrom(otherMember(request.resource.data.members));
+
+      allow update: if false;
+      // Hủy kết bạn / chặn: một trong hai người.
+      allow delete: if idHasMe(fid);
+    }
+
+    // -------------------------------------------------------- locationSharing
+    // Cấu hình chia sẻ — CHỈ chủ sở hữu đọc/ghi (không lộ danh sách người được xem).
+    // allowedViewerUids = selectedUids ∪ thành viên các nhóm trong selectedGroupIds
+    // (app tính sẵn); rules chỉ dùng allowedViewerUids để quyết định quyền xem.
+    match /locationSharing/{uid} {
+      function optionalList(d, key, maxSize) {
+        return !(key in d) || (d[key] is list && d[key].size() <= maxSize);
+      }
+
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(
+             ['sharingEnabled', 'mode', 'allowedViewerUids', 'selectedUids',
+              'selectedGroupIds', 'updatedAt'])
+        && request.resource.data.sharingEnabled is bool
+        && request.resource.data.mode in ['all', 'selected']
+        && request.resource.data.allowedViewerUids is list
+        && request.resource.data.allowedViewerUids.size() <= 200
+        && optionalList(request.resource.data, 'selectedUids', 200)
+        && optionalList(request.resource.data, 'selectedGroupIds', 20)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // ----------------------------------------------------------- friendGroups
+    // Nhóm bạn (vd: "Gia đình") — CHỈ chủ sở hữu đọc/ghi.
+    match /friendGroups/{uid} {
+      allow read, delete: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['groups', 'updatedAt'])
+        && request.resource.data.groups is list
+        && request.resource.data.groups.size() <= 20
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // -------------------------------------------------------------- locations
+    // Vị trí mới nhất (không lưu lịch sử).
+    match /locations/{uid} {
+      function sharingOf(owner) {
+        return get(docPath('locationSharing', owner)).data;
+      }
+
+      function canView(owner) {
+        let s = sharingOf(owner);
+        return s.sharingEnabled == true
+          && areFriends(owner, me())
+          && (s.mode == 'all' || me() in s.allowedViewerUids);
+      }
+
+      function validLocation(d) {
+        return d.keys().hasOnly(
+               ['latitude', 'longitude', 'accuracy', 'capturedAt', 'updatedAt', 'sharingEnabled'])
+          && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
+          && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
+          && d.accuracy is number && d.accuracy >= 0
+          && d.capturedAt is timestamp
+          && d.capturedAt <= request.time + duration.value(5, 'm')
+          && d.updatedAt == request.time
+          && d.sharingEnabled == true;
+      }
+
+      allow get: if isOwner(uid) || (signedIn() && canView(uid));
+      // Không bao giờ cho phép đọc toàn bộ collection vị trí.
+      allow list: if false;
+
+      // Chỉ ghi được khi chủ sở hữu ĐANG bật chia sẻ (thực thi phía server).
+      allow create, update: if isOwner(uid)
+        && sharingOf(uid).sharingEnabled == true
+        && validLocation(request.resource.data);
+
+      allow delete: if isOwner(uid);
+    }
+  }
+}

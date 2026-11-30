@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "friendmap-33d2be",
+    "demo": "demo-friendmap"
+  }
+}

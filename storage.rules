@@ -1,0 +1,16 @@
+rules_version = '2';
+
+// Ảnh đại diện: avatars/{uid}/avatar.jpg — chỉ chủ sở hữu được ghi, tối đa 2 MB, chỉ ảnh.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /avatars/{uid}/{fileName} {
+      allow read: if request.auth != null;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && fileName == 'avatar.jpg'
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
