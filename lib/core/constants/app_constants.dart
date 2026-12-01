@@ -2,7 +2,7 @@
 class AppConstants {
   AppConstants._();
 
-  static const appName = 'FriendMap';
+  static const appName = 'FMap';
 
   /// Bật bằng `--dart-define=USE_EMULATOR=true` để chạy với Firebase Emulator
   /// (môi trường dev/test, không cần Firebase project thật).

@@ -189,7 +189,7 @@ class LocationTrackingController extends ChangeNotifier with WidgetsBindingObser
         intervalDuration: TrackingConfig.gpsInterval,
         foregroundNotificationConfig: background
             ? const ForegroundNotificationConfig(
-                notificationTitle: 'FriendMap đang chia sẻ vị trí',
+                notificationTitle: 'FMap đang chia sẻ vị trí',
                 notificationText:
                     'Bạn bè được phép có thể xem vị trí mới nhất của bạn. Tắt trong mục Chia sẻ vị trí.',
                 notificationChannelName: 'Chia sẻ vị trí',

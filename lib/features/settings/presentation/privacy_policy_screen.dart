@@ -18,7 +18,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       '2. Mục đích sử dụng',
       'Vị trí chỉ được dùng để hiển thị cho những người bạn mà bạn đã chấp nhận kết bạn và cho phép xem. '
-          'FriendMap không bán dữ liệu, không dùng vị trí cho quảng cáo và không phân tích hành vi.',
+          'FMap không bán dữ liệu, không dùng vị trí cho quảng cáo và không phân tích hành vi.',
     ),
     (
       '3. Ai xem được vị trí của bạn',
@@ -46,7 +46,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
     ),
     (
       '7. Điều khoản sử dụng',
-      'Không dùng FriendMap để theo dõi người khác khi chưa có sự đồng ý. Không giả mạo, quấy rối hoặc gửi lời mời hàng loạt. '
+      'Không dùng FMap để theo dõi người khác khi chưa có sự đồng ý. Không giả mạo, quấy rối hoặc gửi lời mời hàng loạt. '
           'Chúng tôi có thể khóa tài khoản vi phạm.',
     ),
     (

@@ -1,4 +1,4 @@
-# FriendMap — Chia sẻ vị trí với bạn bè (Flutter + Firebase)
+# FMap — Chia sẻ vị trí với bạn bè (Flutter + Firebase)
 
 Ứng dụng di động cho phép đăng ký, kết bạn và chia sẻ vị trí mới nhất với những người bạn được cho phép,
 kể cả khi app chạy nền / khóa màn hình (trong giới hạn của Android/iOS).

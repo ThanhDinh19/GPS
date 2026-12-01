@@ -1,6 +1,6 @@
 {
   "name": "friendmap-functions",
-  "description": "Cloud Functions cho FriendMap: thông báo đẩy (FCM) khi có lời mời / chấp nhận kết bạn",
+  "description": "Cloud Functions cho FMap: thông báo đẩy (FCM) khi có lời mời / chấp nhận kết bạn",
   "private": true,
   "main": "index.js",
   "engines": {

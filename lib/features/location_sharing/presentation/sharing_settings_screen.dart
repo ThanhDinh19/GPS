@@ -255,8 +255,8 @@ class _SharingSettingsScreenState extends State<SharingSettingsScreen>
                     icon: Icons.battery_alert_outlined,
                     title: 'Lưu ý về chạy nền',
                     message: '• Một số điện thoại (Xiaomi, Oppo, Vivo, Samsung…) có thể dừng app chạy nền '
-                        'để tiết kiệm pin. Nếu vị trí ngừng cập nhật, hãy tắt "Tối ưu hóa pin" cho FriendMap.\n'
-                        '• FriendMap KHÔNG thể cập nhật sau khi bạn buộc dừng (force stop) app, tắt GPS, '
+                        'để tiết kiệm pin. Nếu vị trí ngừng cập nhật, hãy tắt "Tối ưu hóa pin" cho FMap.\n'
+                        '• FMap KHÔNG thể cập nhật sau khi bạn buộc dừng (force stop) app, tắt GPS, '
                         'mất mạng hoặc tắt máy — bạn bè sẽ thấy thời điểm cập nhật cuối cùng.',
                   ),
                 ),

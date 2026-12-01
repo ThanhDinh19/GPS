@@ -1,5 +1,5 @@
 /**
- * FriendMap — Cloud Functions (2nd gen)
+ * FMap — Cloud Functions (2nd gen)
  *
  * Gửi thông báo đẩy (FCM) khi:
  *  - có lời mời kết bạn mới (hoặc lời mời được gửi lại)   → người nhận
@@ -80,7 +80,7 @@ async function notifyFriendRequest(fromUid, toUid) {
   const name = await displayNameOf(fromUid);
   await sendToUser(toUid, {
     title: "Lời mời kết bạn",
-    body: `${name} muốn kết bạn với bạn trên FriendMap`,
+    body: `${name} muốn kết bạn với bạn trên FMap`,
     data: { type: "friend_request", fromUid },
   });
 }

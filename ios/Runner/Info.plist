@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>FriendMap</string>
+	<string>FMap</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>gps</string>
+	<string>FMap</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -42,15 +42,15 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>FriendMap dùng vị trí của bạn để hiển thị trên bản đồ và chia sẻ với những bạn bè bạn đã cho phép.</string>
+	<string>FMap dùng vị trí của bạn để hiển thị trên bản đồ và chia sẻ với những bạn bè bạn đã cho phép.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Khi bạn bật "Cập nhật khi chạy nền", FriendMap tiếp tục gửi vị trí mới nhất cho bạn bè được phép xem, kể cả khi app chạy nền hoặc khóa màn hình. Bạn có thể tắt bất cứ lúc nào.</string>
+	<string>Khi bạn bật "Cập nhật khi chạy nền", FMap tiếp tục gửi vị trí mới nhất cho bạn bè được phép xem, kể cả khi app chạy nền hoặc khóa màn hình. Bạn có thể tắt bất cứ lúc nào.</string>
 	<key>NSLocationAlwaysUsageDescription</key>
-	<string>Khi bạn bật "Cập nhật khi chạy nền", FriendMap tiếp tục gửi vị trí mới nhất cho bạn bè được phép xem, kể cả khi app chạy nền hoặc khóa màn hình.</string>
+	<string>Khi bạn bật "Cập nhật khi chạy nền", FMap tiếp tục gửi vị trí mới nhất cho bạn bè được phép xem, kể cả khi app chạy nền hoặc khóa màn hình.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>FriendMap cần truy cập thư viện ảnh để bạn chọn ảnh đại diện.</string>
+	<string>FMap cần truy cập thư viện ảnh để bạn chọn ảnh đại diện.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>FriendMap cần dùng camera để bạn chụp ảnh đại diện.</string>
+	<string>FMap cần dùng camera để bạn chụp ảnh đại diện.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>
