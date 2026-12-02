@@ -153,6 +153,15 @@ OpenStreetMap — **không cần API key, không cần thẻ thanh toán**. Cấ
   (mặc định của flutter_map), dòng ghi công "© OpenStreetMap contributors" luôn hiển thị.
 - Ô bản đồ tải lỗi (mở app lúc mất mạng) được tự tải lại, chờ giãn dần 5 s → 2 phút
   ([tile_retry.dart](lib/features/map/presentation/tile_retry.dart)).
+- **Chỉ đường tới bạn bè**: chạm vào một người bạn (trên bản đồ hoặc trong danh sách) → vẽ đường đi
+  theo phố từ vị trí của mình tới người đó, kèm thời gian và quãng đường; chọn đi xe / xe đạp / đi bộ.
+  Đường đi lấy từ máy chủ OSRM công cộng của FOSSGIS (`routing.openstreetmap.de`, cùng máy chủ
+  openstreetmap.org dùng) — không cần key
+  ([route_service.dart](lib/features/map/data/route_service.dart)). Chỉ tìm lại đường khi một bên
+  di chuyển ≥ 150 m và cách lần trước ≥ 30 s; mất mạng thì vẽ đường thẳng nét đứt.
+  Máy chủ chỉ cho lượng dùng nhỏ (tối đa 1 yêu cầu/giây) và yêu cầu ghi công + liên kết
+  "Sửa bản đồ" (đã có trên thẻ chỉ đường). Khi phát hành rộng, đổi `OsrmRouteService.baseUrl` sang máy
+  chủ OSRM riêng hoặc dịch vụ trả phí.
 - **Giới hạn**: máy chủ OSM công cộng chỉ dành cho lượng dùng nhỏ (nhóm bạn bè). Khi phát hành rộng,
   đổi `MapTiles.urlTemplate` + `attribution` sang nhà cung cấp khác (MapTiler, Stadia Maps,
   Thunderforest… — có gói miễn phí kèm key) hoặc quay lại Google Maps.
@@ -161,7 +170,7 @@ OpenStreetMap — **không cần API key, không cần thẻ thanh toán**. Cấ
 
 ```bash
 flutter analyze
-flutter test                               # unit + widget test (45 test)
+flutter test                               # unit + widget test (63 test)
 cd firestore-tests && npm test             # Security Rules trên emulator (33 test)
 ```
 

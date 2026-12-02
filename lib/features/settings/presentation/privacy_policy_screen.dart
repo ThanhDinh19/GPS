@@ -13,11 +13,16 @@ class PrivacyPolicyScreen extends StatelessWidget {
           '• Mã thiết bị nhận thông báo đẩy (FCM token) để gửi thông báo lời mời kết bạn.\n'
           '• Bản đồ nền được tải từ máy chủ OpenStreetMap: máy chủ này nhận địa chỉ IP và khu vực bản đồ '
           'bạn đang xem (không nhận tài khoản, danh sách bạn bè hay vị trí đã chia sẻ). '
-          'Ảnh bản đồ được lưu tạm trên máy để giảm số lần tải.',
+          'Ảnh bản đồ được lưu tạm trên máy để giảm số lần tải.\n'
+          '• Chỉ đường: khi bạn chọn một người bạn trên bản đồ, vị trí của bạn và vị trí người đó được gửi tới '
+          'máy chủ chỉ đường OSRM (routing.openstreetmap.de, do FOSSGIS vận hành) để tính đường đi. '
+          'Máy chủ này nhận địa chỉ IP và hai vị trí đó, có thể lưu trong nhật ký, nhưng không nhận tài khoản '
+          'hay danh sách bạn bè.',
     ),
     (
       '2. Mục đích sử dụng',
-      'Vị trí chỉ được dùng để hiển thị cho những người bạn mà bạn đã chấp nhận kết bạn và cho phép xem. '
+      'Vị trí chỉ được dùng để hiển thị cho những người bạn mà bạn đã chấp nhận kết bạn và cho phép xem, '
+          'và để tính đường đi khi một trong những người bạn đó chọn xem đường tới bạn. '
           'FMap không bán dữ liệu, không dùng vị trí cho quảng cáo và không phân tích hành vi.',
     ),
     (

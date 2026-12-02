@@ -52,6 +52,10 @@ dependencies:
   # sửa `MapTiles` trong lib/features/map/presentation/map_screen.dart.
   flutter_map: ^8.3.2
   latlong2: ^0.10.1
+  # Chỉ đường tới bạn bè (OSRM) — xem lib/features/map/data/route_service.dart.
+  http: ^1.6.0
+  # Mở liên kết ngoài (trang báo lỗi bản đồ OSM theo yêu cầu của máy chủ chỉ đường).
+  url_launcher: ^6.3.2
 
 dev_dependencies:
   flutter_test:

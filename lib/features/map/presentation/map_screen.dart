@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -16,9 +17,12 @@ import '../../location_sharing/application/location_tracking_controller.dart';
 import '../../location_sharing/application/permission_controller.dart';
 import '../../location_sharing/presentation/sharing_flows.dart';
 import '../application/friend_locations_controller.dart';
+import '../application/route_controller.dart';
+import '../data/route_service.dart';
 import 'friend_marker.dart';
 import 'friends_sheet.dart';
 import 'my_status_card.dart';
+import 'route_card.dart';
 import 'tile_retry.dart';
 
 /// Nguồn bản đồ nền.
@@ -50,18 +54,34 @@ class _MapScreenState extends State<MapScreen> {
   /// Toàn cảnh Việt Nam khi chưa có vị trí.
   static const _vietnam = LatLng(16.0, 106.0);
 
-  /// Vùng bị che bởi thẻ trạng thái (trên) và danh sách bạn bè (dưới) — tránh khi căn camera.
-  static const _fitPadding = EdgeInsets.fromLTRB(48, 200, 48, 240);
+  /// Khi đang chỉ đường mà chưa bật chia sẻ, cứ mỗi khoảng này lấy lại vị trí của mình.
+  static const _routeLocateInterval = Duration(seconds: 15);
 
   final _map = MapController();
   bool _mapReady = false;
   late final FriendLocationsController _locations;
+  late final LocationTrackingController _tracking;
+  late final PermissionController _permissions;
+  late final RouteController _route;
   Timer? _freshnessTimer;
   String? _pendingFocus;
   String? _selected;
 
-  /// Vị trí của tôi lấy một lần (khi chưa bật chia sẻ nên không có luồng GPS liên tục).
+  /// Vị trí của tôi lấy riêng (khi chưa bật chia sẻ nên không có luồng GPS liên tục).
   LatLng? _fetchedMe;
+
+  /// Thời điểm đo của [_fetchedMe]; null = không rõ (coi như cũ hơn vị trí từ luồng chia sẻ).
+  DateTime? _fetchedAt;
+
+  /// Lấy lại vị trí định kỳ trong lúc chỉ đường mà không bật chia sẻ.
+  Timer? _routeLocateTimer;
+  bool _locating = false;
+
+  /// App đang hiển thị trên màn hình (không chạy nền).
+  bool _visible = true;
+
+  /// Tab bản đồ đang được xem (các tab khác vẫn giữ MapScreen sống nhưng tắt TickerMode).
+  ValueListenable<bool>? _tabActive;
 
   /// Tự tải lại ô bản đồ bị lỗi (mở app lúc mất mạng / mạng chập chờn).
   final _tileRetry = TileRetry();
@@ -70,8 +90,21 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
-    _lifecycle = AppLifecycleListener(onResume: _tileRetry.retryNow);
+    _lifecycle = AppLifecycleListener(
+      onResume: _tileRetry.retryNow,
+      onShow: () {
+        _visible = true;
+        _syncRoute();
+      },
+      onHide: () {
+        _visible = false;
+        _syncRouteLocating();
+      },
+    );
     _locations = context.read<FriendLocationsController>()..addListener(_onLocationsChanged);
+    _tracking = context.read<LocationTrackingController>()..addListener(_syncRoute);
+    _permissions = context.read<PermissionController>()..addListener(_syncRoute);
+    _route = RouteController(context.read<RouteService>())..addListener(_onRouteChanged);
     // Cập nhật nhãn "x phút trước" và màu độ mới.
     _freshnessTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       if (mounted) setState(() {});
@@ -80,6 +113,16 @@ class _MapScreenState extends State<MapScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<PermissionController>().refresh();
     });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final tabActive = TickerMode.getNotifier(context);
+    if (tabActive != _tabActive) {
+      _tabActive?.removeListener(_syncRouteLocating);
+      _tabActive = tabActive..addListener(_syncRouteLocating);
+    }
   }
 
   @override
@@ -97,6 +140,13 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _locations.removeListener(_onLocationsChanged);
+    _tracking.removeListener(_syncRoute);
+    _permissions.removeListener(_syncRoute);
+    _route
+      ..removeListener(_onRouteChanged)
+      ..dispose();
+    _tabActive?.removeListener(_syncRouteLocating);
+    _routeLocateTimer?.cancel();
     _freshnessTimer?.cancel();
     _tileRetry.dispose();
     _lifecycle.dispose();
@@ -107,6 +157,127 @@ class _MapScreenState extends State<MapScreen> {
   void _onLocationsChanged() {
     final focus = _pendingFocus;
     if (focus != null) _focusFriend(focus);
+    _syncRoute();
+  }
+
+  /// Vùng bị che bởi các thẻ phía trên và danh sách bạn bè (dưới) — tránh khi căn camera.
+  EdgeInsets get _fitPadding => EdgeInsets.fromLTRB(48, _route.active ? 330 : 200, 48, 240);
+
+  /// Vị trí mới nhất của mình: từ luồng chia sẻ hoặc lấy riêng, cái nào mới hơn.
+  LatLng? _currentMe() {
+    if (!_permissions.hasForeground) return null;
+    final sample = _tracking.lastSample;
+    final fetched = _fetchedMe;
+    if (sample == null) return fetched;
+    final fetchedAt = _fetchedAt;
+    if (fetched != null && fetchedAt != null && fetchedAt.isAfter(sample.timestamp)) return fetched;
+    return LatLng(sample.latitude, sample.longitude);
+  }
+
+  LatLng? _friendPoint(String uid) {
+    final loc = _locations.entry(uid).location;
+    return loc == null ? null : LatLng(loc.latitude, loc.longitude);
+  }
+
+  /// Chọn (hoặc bỏ chọn khi [uid] null) một người bạn: hiện bong bóng thông tin và chỉ đường.
+  void _select(String? uid) {
+    if (uid == _selected) {
+      if (uid != null) _fitRoute();
+      return;
+    }
+    setState(() => _selected = uid);
+    if (uid == null) {
+      _route.clear();
+    } else {
+      _route.show(uid);
+    }
+    _syncRoute();
+  }
+
+  /// Đưa vị trí mới nhất của hai đầu cho [RouteController]; bật/tắt việc lấy vị trí định kỳ.
+  void _syncRoute({bool immediate = false}) {
+    if (!mounted) return;
+    final uid = _selected;
+    if (uid != null) {
+      final friend = _friendPoint(uid);
+      if (friend == null) {
+        // Người bạn ngừng chia sẻ / hủy kết bạn → bỏ chọn.
+        _select(null);
+        return;
+      }
+      _route.updateEndpoints(_currentMe(), friend, immediate: immediate);
+    }
+    _syncRouteLocating();
+  }
+
+  void _syncRouteLocating() {
+    final want = _selected != null &&
+        _visible &&
+        (_tabActive?.value ?? true) &&
+        _permissions.hasForeground &&
+        _tracking.state != TrackingState.active;
+    if (!want) {
+      _routeLocateTimer?.cancel();
+      _routeLocateTimer = null;
+      return;
+    }
+    if (_routeLocateTimer != null) return;
+    _routeLocateTimer = Timer.periodic(_routeLocateInterval, (_) => _locateForRoute());
+    _locateForRoute(first: true);
+  }
+
+  /// Lấy vị trí hiện tại cho tuyến đường. Lần đầu: tìm lại đường ngay nếu vị trí khác xa
+  /// vị trí đã dùng (vị trí đã biết có thể từ lâu).
+  Future<void> _locateForRoute({bool first = false}) async {
+    if (_locating) return;
+    _locating = true;
+    try {
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {
+        _fetchedMe = LatLng(p.latitude, p.longitude);
+        _fetchedAt = p.timestamp;
+      });
+      _syncRoute(immediate: first);
+    } catch (e) {
+      AppLogger.warn('Map', 'Không lấy được vị trí để chỉ đường', e);
+    } finally {
+      _locating = false;
+    }
+  }
+
+  void _onRouteChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (_route.takeFitRequest()) _fitRoute();
+  }
+
+  /// Căn camera vừa toàn bộ tuyến đường (hoặc vừa mình + bạn nếu chưa có tuyến).
+  void _fitRoute() {
+    final uid = _selected;
+    if (!_mapReady || uid == null) return;
+    final friend = _friendPoint(uid);
+    final me = _currentMe();
+    final points = [
+      ...?_route.route?.points,
+      if (me != null) me,
+      if (friend != null) friend,
+    ];
+    if (points.length < 2) {
+      if (friend != null) _map.move(friend, 16);
+      return;
+    }
+    _map.fitCamera(CameraFit.coordinates(coordinates: points, padding: _fitPadding, maxZoom: 17));
+  }
+
+  Future<void> _requestLocationForRoute() async {
+    if (!await SharingFlows.ensureForegroundPermission(context)) return;
+    _syncRoute(immediate: true);
   }
 
   static String _freshnessLabel(UserLocation loc, DateTime now) {
@@ -127,8 +298,9 @@ class _MapScreenState extends State<MapScreen> {
       return;
     }
     _pendingFocus = null;
-    _map.move(LatLng(loc.latitude, loc.longitude), 16);
-    setState(() => _selected = uid);
+    _select(uid);
+    // Thấy ngay cả mình và bạn; khi có tuyến đường sẽ căn lại theo tuyến.
+    _fitRoute();
   }
 
   Future<LatLng?> _myPosition({bool allowRequest = true}) async {
@@ -161,7 +333,10 @@ class _MapScreenState extends State<MapScreen> {
       );
       return;
     }
-    setState(() => _fetchedMe = target);
+    setState(() {
+      _fetchedMe = target;
+      _fetchedAt = null;
+    });
     if (_mapReady) _map.move(target, 16);
   }
 
@@ -192,7 +367,10 @@ class _MapScreenState extends State<MapScreen> {
     if (!context.read<PermissionController>().hasForeground) return;
     final me = await _myPosition(allowRequest: false);
     if (me == null || !mounted) return;
-    setState(() => _fetchedMe = me);
+    setState(() {
+      _fetchedMe = me;
+      _fetchedAt = null;
+    });
     _map.move(me, 14);
   }
 
@@ -201,14 +379,12 @@ class _MapScreenState extends State<MapScreen> {
     final permissions = context.watch<PermissionController>();
     final locations = context.watch<FriendLocationsController>();
     final friends = context.watch<FriendsController>();
-    final sample = context.watch<LocationTrackingController>().lastSample;
+    context.watch<LocationTrackingController>();
     final now = DateTime.now();
 
-    final me = !permissions.hasForeground
-        ? null
-        : sample != null
-            ? LatLng(sample.latitude, sample.longitude)
-            : _fetchedMe;
+    final me = _currentMe();
+    final selected = _selected;
+    final routeLines = _routeLines(me, selected == null ? null : _friendPoint(selected));
 
     // Vị trí mới nhất vẽ sau cùng (nằm trên).
     final entries = [...locations.available]
@@ -236,7 +412,7 @@ class _MapScreenState extends State<MapScreen> {
         width: FriendMarker.size,
         height: FriendMarker.size,
         child: GestureDetector(
-          onTap: () => setState(() => _selected = entry.uid),
+          onTap: () => _select(entry.uid),
           child: FriendMarker(
             initials: user?.initials ?? '?',
             color: color,
@@ -272,9 +448,7 @@ class _MapScreenState extends State<MapScreen> {
                 flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
               ),
               onMapReady: _onMapReady,
-              onTap: (_, _) {
-                if (_selected != null) setState(() => _selected = null);
-              },
+              onTap: (_, _) => _select(null),
             ),
             children: [
               TileLayer(
@@ -287,6 +461,7 @@ class _MapScreenState extends State<MapScreen> {
                 evictErrorTileStrategy: EvictErrorTileStrategy.dispose,
               ),
               CircleLayer(circles: circles),
+              if (routeLines.isNotEmpty) PolylineLayer(polylines: routeLines),
               MarkerLayer(markers: [
                 if (me != null)
                   Marker(
@@ -307,6 +482,17 @@ class _MapScreenState extends State<MapScreen> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   const MyStatusCard(),
+                  if (_route.active && selected != null) ...[
+                    const SizedBox(height: 8),
+                    RouteCard(
+                      controller: _route,
+                      friendName: friends.profile(selected)?.name ?? 'bạn bè',
+                      hasLocationPermission: permissions.hasForeground,
+                      onClose: () => _select(null),
+                      onRequestLocation: _requestLocationForRoute,
+                      onShowWholeRoute: _fitRoute,
+                    ),
+                  ],
                   const SizedBox(height: 8),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,6 +528,46 @@ class _MapScreenState extends State<MapScreen> {
         ],
       ),
     );
+  }
+
+  /// Đường nối từ mình tới người bạn đang chọn.
+  ///
+  /// Có tuyến theo phố: vẽ tuyến liền, cộng nét chấm nối vị trí thật với đầu/cuối tuyến (tuyến
+  /// bám vào mặt đường gần nhất; hai đầu cũng có thể vừa dịch chuyển). Chưa có tuyến (đang tìm /
+  /// không tìm được): vẽ đường thẳng nét đứt.
+  List<Polyline> _routeLines(LatLng? me, LatLng? friend) {
+    if (!_route.active || me == null || friend == null) return const [];
+    final route = _route.route;
+    if (route == null) {
+      return [
+        Polyline(
+          points: [me, friend],
+          strokeWidth: 3,
+          color: RouteColors.line.withAlpha(200),
+          pattern: StrokePattern.dashed(segments: const [12, 8]),
+        ),
+      ];
+    }
+    const distance = Distance();
+    Polyline connector(LatLng a, LatLng b) => Polyline(
+          points: [a, b],
+          strokeWidth: 4,
+          color: RouteColors.line.withAlpha(170),
+          pattern: const StrokePattern.dotted(),
+        );
+    return [
+      Polyline(
+        points: route.points,
+        strokeWidth: 6,
+        color: RouteColors.line,
+        borderStrokeWidth: 1.5,
+        borderColor: RouteColors.border,
+        strokeCap: StrokeCap.round,
+        strokeJoin: StrokeJoin.round,
+      ),
+      if (distance(me, route.points.first) > 5) connector(me, route.points.first),
+      if (distance(route.points.last, friend) > 5) connector(route.points.last, friend),
+    ];
   }
 }
 

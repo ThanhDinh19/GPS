@@ -21,6 +21,7 @@ import '../features/location_sharing/application/location_tracking_controller.da
 import '../features/location_sharing/application/permission_controller.dart';
 import '../features/location_sharing/application/sharing_controller.dart';
 import '../features/map/application/friend_locations_controller.dart';
+import '../features/map/data/route_service.dart';
 import '../features/notifications/notification_service.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
@@ -58,6 +59,7 @@ class _FriendMapAppState extends State<FriendMapApp> {
     permissions: _permissions,
   );
   late final FriendLocationsController _friendLocations = FriendLocationsController(_locationRepo);
+  final RouteService _routes = OsrmRouteService();
   late final GoRouter _router = createRouter(_session, _rootKey);
   late final NotificationService _notifications = NotificationService(
     users: _userRepo,
@@ -134,6 +136,7 @@ class _FriendMapAppState extends State<FriendMapApp> {
         Provider<FriendRepository>.value(value: _friendRepo),
         Provider<LocationRepository>.value(value: _locationRepo),
         Provider<AccountRepository>.value(value: _accountRepo),
+        Provider<RouteService>.value(value: _routes),
         ChangeNotifierProvider<SessionController>.value(value: _session),
         ChangeNotifierProvider<PermissionController>.value(value: _permissions),
         ChangeNotifierProvider<FriendsController>.value(value: _friends),
