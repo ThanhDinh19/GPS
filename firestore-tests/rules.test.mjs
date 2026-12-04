@@ -510,3 +510,106 @@ describe('dữ liệu riêng tư', () => {
     await assertFails(getDocs(collection(db('bob'), 'blocks/alice/blocked')));
   });
 });
+
+// ------------------------------------------------------------------- notes
+describe('notes — ghi chú riêng tư', () => {
+  test('chủ sở hữu tạo / đọc / sửa / xóa ghi chú của mình', async () => {
+    const ref = doc(db('alice'), 'notes/alice/items/n1');
+    await assertSucceeds(
+      setDoc(ref, { text: 'xin chào', createdAt: serverTimestamp(), updatedAt: serverTimestamp() }),
+    );
+    await assertSucceeds(getDoc(ref));
+    await assertSucceeds(getDocs(collection(db('alice'), 'notes/alice/items')));
+    await assertSucceeds(updateDoc(ref, { text: 'sửa', updatedAt: serverTimestamp() }));
+    await assertSucceeds(deleteDoc(ref));
+  });
+
+  test('người khác không đọc / ghi được ghi chú của mình', async () => {
+    await seed((d) =>
+      setDoc(doc(d, 'notes/alice/items/n1'), {
+        text: 'bí mật',
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      }),
+    );
+    await assertFails(getDoc(doc(db('bob'), 'notes/alice/items/n1')));
+    await assertFails(getDocs(collection(db('bob'), 'notes/alice/items')));
+    await assertFails(
+      setDoc(doc(db('bob'), 'notes/alice/items/n2'), {
+        text: 'chen vào',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      }),
+    );
+  });
+
+  test('từ chối field lạ hoặc thiếu dấu thời gian', async () => {
+    await assertFails(
+      setDoc(doc(db('alice'), 'notes/alice/items/n3'), {
+        text: 'x',
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+        hacked: true,
+      }),
+    );
+    await assertFails(
+      setDoc(doc(db('alice'), 'notes/alice/items/n4'), { text: 'thiếu thời gian' }),
+    );
+  });
+});
+
+// -------------------------------------------------------------- phân quyền
+describe('phân quyền tab (admin)', () => {
+  const adminDb = () =>
+    env.authenticatedContext('admin', { email: 'admin@gmail.com' }).firestore();
+
+  beforeEach(async () => {
+    await seedUser('bob');
+  });
+
+  test('admin đặt allowedTabs cho tài khoản khác', async () => {
+    await assertSucceeds(
+      updateDoc(doc(adminDb(), 'users', 'bob'), { allowedTabs: ['map', 'notes'] }),
+    );
+  });
+
+  test('admin không đặt được key tab không hợp lệ', async () => {
+    await assertFails(
+      updateDoc(doc(adminDb(), 'users', 'bob'), { allowedTabs: ['hacker'] }),
+    );
+  });
+
+  test('người thường không phân quyền được cho ai', async () => {
+    await seedUser('alice');
+    await assertFails(
+      updateDoc(doc(db('alice'), 'users', 'bob'), { allowedTabs: ['map'] }),
+    );
+  });
+
+  test('admin không mượn nhánh này để sửa field khác', async () => {
+    await assertFails(
+      updateDoc(doc(adminDb(), 'users', 'bob'), { displayName: 'BỊ ĐỔI' }),
+    );
+  });
+
+  test('admin đặt allowedSettings cho tài khoản khác', async () => {
+    await assertSucceeds(
+      updateDoc(doc(adminDb(), 'users', 'bob'), {
+        allowedSettings: ['sharing', 'privacy'],
+      }),
+    );
+  });
+
+  test('admin không đặt được mục cài đặt không hợp lệ', async () => {
+    await assertFails(
+      updateDoc(doc(adminDb(), 'users', 'bob'), { allowedSettings: ['hacker'] }),
+    );
+  });
+
+  test('người thường không đặt được allowedSettings', async () => {
+    await seedUser('alice');
+    await assertFails(
+      updateDoc(doc(db('alice'), 'users', 'bob'), { allowedSettings: ['sharing'] }),
+    );
+  });
+});

@@ -65,7 +65,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(Icons.people_alt_rounded, size: 64, color: theme.colorScheme.primary),
+                    Icon(Icons.sticky_note_2_rounded, size: 64, color: theme.colorScheme.primary),
                     const SizedBox(height: 12),
                     Text(AppConstants.appName,
                         textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),

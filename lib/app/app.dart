@@ -8,10 +8,10 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/constants/app_constants.dart';
-import '../data/repositories/account_repository.dart';
 import '../data/repositories/friend_repository.dart';
 import '../data/repositories/group_repository.dart';
 import '../data/repositories/location_repository.dart';
+import '../data/repositories/notes_repository.dart';
 import '../data/repositories/user_repository.dart';
 import '../features/auth/application/session_controller.dart';
 import '../features/auth/data/auth_repository.dart';
@@ -22,21 +22,22 @@ import '../features/location_sharing/application/permission_controller.dart';
 import '../features/location_sharing/application/sharing_controller.dart';
 import '../features/map/application/friend_locations_controller.dart';
 import '../features/map/data/route_service.dart';
+import '../features/notes/application/notes_controller.dart';
 import '../features/notifications/notification_service.dart';
 import 'router.dart';
 import 'theme/app_theme.dart';
 
 /// Gốc ứng dụng: khởi tạo repository/controller và nối chúng với nhau theo phiên đăng nhập.
-class FriendMapApp extends StatefulWidget {
-  const FriendMapApp({super.key, required this.prefs});
+class NotesApp extends StatefulWidget {
+  const NotesApp({super.key, required this.prefs});
 
   final SharedPreferences prefs;
 
   @override
-  State<FriendMapApp> createState() => _FriendMapAppState();
+  State<NotesApp> createState() => _NotesAppState();
 }
 
-class _FriendMapAppState extends State<FriendMapApp> {
+class _NotesAppState extends State<NotesApp> {
   final _rootKey = GlobalKey<NavigatorState>();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
 
@@ -45,15 +46,15 @@ class _FriendMapAppState extends State<FriendMapApp> {
       UserRepository(FirebaseFirestore.instance, FirebaseStorage.instance);
   late final FriendRepository _friendRepo = FriendRepository(FirebaseFirestore.instance);
   late final LocationRepository _locationRepo = LocationRepository(FirebaseFirestore.instance);
-  late final AccountRepository _accountRepo =
-      AccountRepository(FirebaseFirestore.instance, FirebaseStorage.instance);
   late final GroupRepository _groupRepo = GroupRepository(FirebaseFirestore.instance);
+  late final NotesRepository _notesRepo = NotesRepository(FirebaseFirestore.instance);
 
   late final SessionController _session = SessionController(auth: _authRepo, users: _userRepo);
   late final PermissionController _permissions = PermissionController();
   late final FriendsController _friends = FriendsController(_friendRepo, _userRepo);
   late final SharingController _sharing = SharingController(_locationRepo, widget.prefs);
   late final FriendGroupsController _groups = FriendGroupsController(_groupRepo);
+  late final NotesController _notes = NotesController(_notesRepo);
   late final LocationTrackingController _tracking = LocationTrackingController(
     repository: _locationRepo,
     permissions: _permissions,
@@ -88,6 +89,7 @@ class _FriendMapAppState extends State<FriendMapApp> {
     _friends.bindUser(uid);
     _sharing.bindUser(uid);
     _groups.bindUser(uid);
+    _notes.bindUser(uid);
     _notifications.bindUser(uid);
     _syncTracking();
     _syncFriendLocations();
@@ -117,6 +119,7 @@ class _FriendMapAppState extends State<FriendMapApp> {
     _friends.removeListener(_syncFriendLocations);
     _groups.removeListener(_syncGroups);
     _router.dispose();
+    _notes.dispose();
     _groups.dispose();
     _tracking.dispose();
     _friendLocations.dispose();
@@ -135,13 +138,13 @@ class _FriendMapAppState extends State<FriendMapApp> {
         Provider<UserRepository>.value(value: _userRepo),
         Provider<FriendRepository>.value(value: _friendRepo),
         Provider<LocationRepository>.value(value: _locationRepo),
-        Provider<AccountRepository>.value(value: _accountRepo),
         Provider<RouteService>.value(value: _routes),
         ChangeNotifierProvider<SessionController>.value(value: _session),
         ChangeNotifierProvider<PermissionController>.value(value: _permissions),
         ChangeNotifierProvider<FriendsController>.value(value: _friends),
         ChangeNotifierProvider<SharingController>.value(value: _sharing),
         ChangeNotifierProvider<FriendGroupsController>.value(value: _groups),
+        ChangeNotifierProvider<NotesController>.value(value: _notes),
         ChangeNotifierProvider<LocationTrackingController>.value(value: _tracking),
         ChangeNotifierProvider<FriendLocationsController>.value(value: _friendLocations),
       ],

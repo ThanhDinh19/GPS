@@ -25,7 +25,7 @@ Future<void> main() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
-  runApp(FriendMapApp(prefs: prefs));
+  runApp(NotesApp(prefs: prefs));
 }
 
 FirebaseOptions _firebaseOptions() {

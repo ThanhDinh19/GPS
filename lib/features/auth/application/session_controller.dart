@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/constants/app_constants.dart';
 import '../../../core/utils/logger.dart';
 import '../../../data/models/app_user.dart';
 import '../../../data/repositories/user_repository.dart';
@@ -43,6 +44,16 @@ class SessionController extends ChangeNotifier {
   String? get uid => _uid;
   AppUser? get user => _user;
   String? get email => _auth.currentEmail;
+
+  /// Tài khoản quản trị (so khớp email, không phân biệt hoa thường).
+  bool get isAdmin => (_auth.currentEmail ?? '').toLowerCase() == AppConstants.adminEmail;
+
+  /// Tab mà tài khoản hiện tại được phép xem (admin đặt trong Phân quyền).
+  List<String>? get allowedTabs => _user?.allowedTabs;
+
+  /// Mục Cài đặt mà tài khoản hiện tại được phép xem (admin đặt trong Phân quyền).
+  List<String>? get allowedSettings => _user?.allowedSettings;
+
   bool get isReady => _status == SessionStatus.ready;
   Object? get profileError => _profileError;
 
@@ -58,8 +69,6 @@ class SessionController extends ChangeNotifier {
     _uid = uid;
     _user = null;
     _profileError = null;
-    _deletingAccount = false;
-    _latestProfileMissing = false;
 
     if (uid == null) {
       _users.clearCache();
@@ -71,9 +80,6 @@ class SessionController extends ChangeNotifier {
     var touched = false;
     _profileSub = _users.watchUser(uid).listen(
       (user) {
-        _latestProfileMissing = user == null;
-        // Đang xóa tài khoản: bỏ qua sự kiện "hồ sơ bị xóa" để không nhảy sang màn tạo hồ sơ.
-        if (user == null && _deletingAccount) return;
         _user = user;
         _profileError = null;
         if (user != null && !touched) {
@@ -90,21 +96,6 @@ class SessionController extends ChangeNotifier {
         notifyListeners();
       },
     );
-  }
-
-  bool _deletingAccount = false;
-  bool _latestProfileMissing = false;
-
-  /// Gọi trước khi xóa dữ liệu tài khoản.
-  void markDeletingAccount() => _deletingAccount = true;
-
-  /// Gọi khi xóa tài khoản thất bại giữa chừng — đồng bộ lại trạng thái hồ sơ.
-  void cancelDeletingAccount() {
-    _deletingAccount = false;
-    if (_latestProfileMissing && _uid != null) {
-      _user = null;
-      _setStatus(SessionStatus.needsProfile);
-    }
   }
 
   void _setStatus(SessionStatus status) {

@@ -13,8 +13,10 @@ Kế hoạch gốc: [docs/ke_hoach_app_dinh_vi_ban_be_flutter.md](docs/ke_hoach_
 | Bản đồ | OpenStreetMap (flutter_map, không cần key), vị trí của mình, marker bạn bè (chữ cái đầu + viền màu theo độ mới; bấm để xem tên + thời điểm cập nhật), vòng tròn sai số, danh sách bạn bè kéo lên, "Xem tất cả" |
 | Chia sẻ | Bật/tắt; "Tất cả bạn bè" hoặc "Chỉ người được chọn" — **theo nhóm bạn** (vd "Gia đình") và/hoặc từng người; realtime; nhãn "đang cập nhật / X phút trước / vị trí cũ / không chia sẻ"; tắt chia sẻ ⇒ xóa vị trí trên server |
 | Chạy nền | Android: foreground service loại `location` + thông báo cố định; iOS: Background Modes › Location updates; luồng xin quyền "Cho phép mọi lúc" có giải thích trước |
+| Ghi chú | Tab "Ghi chú" — ghi chú nhanh **riêng tư mỗi người** (`notes/{uid}/items`); thêm / sửa / xóa, tự lưu khi rời màn hình, realtime |
+| Phân quyền | Tài khoản admin (`admin@gmail.com`) phân quyền tab cho từng người trong Cài đặt › Phân quyền; mỗi tài khoản chỉ thấy tab được cấp (tab Cài đặt luôn hiển thị) — xem [docs/phan-quyen.md](docs/phan-quyen.md) |
 | Offline | Hàng đợi ghi offline của Firestore (lưu trên đĩa, tự đồng bộ); UI hiển thị "Đang chờ mạng để đồng bộ" |
-| Quyền riêng tư | Security Rules chặt (có bộ test), chính sách quyền riêng tư trong app, xóa tài khoản + toàn bộ dữ liệu |
+| Quyền riêng tư | Security Rules chặt (có bộ test), chính sách quyền riêng tư trong app |
 | Thông báo | FCM qua Cloud Functions: lời mời kết bạn, được chấp nhận; badge số lời mời trong app |
 
 Quy tắc gửi vị trí (mục 8 kế hoạch) nằm ở [lib/core/constants/app_constants.dart](lib/core/constants/app_constants.dart)
@@ -41,7 +43,7 @@ lib/
 │   ├── location_sharing/     # PermissionController, SharingController, LocationTrackingController, UploadPolicy
 │   ├── map/                  # FriendLocationsController + bản đồ, marker, thẻ trạng thái
 │   ├── notifications/        # FCM
-│   └── settings/             # Cài đặt, chính sách, xóa tài khoản
+│   └── settings/             # Cài đặt, chính sách quyền riêng tư
 └── shared/                   # widgets & extensions dùng chung
 firestore.rules · storage.rules · firestore.indexes.json · firebase.json
 functions/                    # Cloud Functions gửi FCM
@@ -170,7 +172,7 @@ OpenStreetMap — **không cần API key, không cần thẻ thanh toán**. Cấ
 
 ```bash
 flutter analyze
-flutter test                               # unit + widget test (63 test)
+flutter test                               # unit + widget test (81 test)
 cd firestore-tests && npm test             # Security Rules trên emulator (33 test)
 ```
 
@@ -184,13 +186,11 @@ CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) chạy các bước tr
 - **Chạy nền + khóa màn hình**: luồng quyền "Cho phép mọi lúc" → app ở nền / màn hình tắt (`Asleep`) vẫn gửi vị trí mới
   lên server sau mỗi lần di chuyển; foreground service `type=location` + thông báo cố định.
 - Chia sẻ theo nhóm: chọn nhóm → thành viên xem được; bỏ người khỏi nhóm → tự thu hồi quyền (403).
-- Xóa tài khoản: toàn bộ tài liệu + tài khoản Auth bị xóa, app về màn đăng nhập.
 
 ### Đã kiểm chứng trên Firebase thật (`friendmap-33d2be`, bản APK release)
 
 - Đăng ký, tạo hồ sơ (transaction `usernames` qua Rules thật), bật chia sẻ → `locations/{uid}` có đúng tọa độ.
 - REST với token người dùng: chủ đọc được vị trí (200); người lạ đọc `locations` / `locationSharing` → 403.
-- Xóa tài khoản trong app → không đăng nhập lại được, `usernames/{username}` bị xóa.
 - Thoát app khi chưa tạo hồ sơ rồi mở lại → vào thẳng màn "Tạo hồ sơ" (trước đây kẹt ở màn chờ vì
   Firestore không phát sự kiện khi chỉ metadata thay đổi — đã sửa bằng `includeMetadataChanges`).
 

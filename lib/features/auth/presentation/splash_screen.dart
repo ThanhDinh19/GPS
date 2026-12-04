@@ -18,7 +18,7 @@ class SplashScreen extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.people_alt_rounded, size: 72, color: Theme.of(context).colorScheme.primary),
+              Icon(Icons.sticky_note_2_rounded, size: 72, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 24),
               if (error == null)
                 const CircularProgressIndicator()

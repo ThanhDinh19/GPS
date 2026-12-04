@@ -45,6 +45,11 @@ app.*.map.json
 /android/app/release
 
 # ---- FriendMap: secrets & backend ----
+# Android release signing — KHÔNG commit keystore & mật khẩu.
+android/key.properties
+**/*.jks
+**/*.keystore
+
 # Node (Cloud Functions, test Security Rules)
 node_modules/
 firebase-debug.log*

@@ -1,6 +1,6 @@
 {
-    "name": "FMap",
-    "short_name": "FMap",
+    "name": "Notes",
+    "short_name": "Notes",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#00897B",

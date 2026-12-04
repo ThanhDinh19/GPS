@@ -2,7 +2,11 @@
 class AppConstants {
   AppConstants._();
 
-  static const appName = 'FMap';
+  static const appName = 'Notes';
+
+  /// Tài khoản quản trị: được toàn quyền và có thể phân quyền tab cho người khác.
+  /// Đăng ký một lần bằng email này để trở thành admin (xem docs/phan-quyen.md).
+  static const adminEmail = 'admin@gmail.com';
 
   /// Bật bằng `--dart-define=USE_EMULATOR=true` để chạy với Firebase Emulator
   /// (môi trường dev/test, không cần Firebase project thật).
@@ -29,6 +33,8 @@ class Collections {
   static const blockedSub = 'blocked';
   static const fcmTokens = 'fcmTokens';
   static const friendGroups = 'friendGroups';
+  static const notes = 'notes';
+  static const noteItems = 'items';
 }
 
 /// Tham số cập nhật vị trí (mục 8 của kế hoạch). Đây là tham số thử nghiệm —

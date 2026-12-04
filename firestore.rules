@@ -28,6 +28,11 @@ service cloud.firestore {
       return signedIn() && me() == uid;
     }
 
+    // Tài khoản quản trị (so khớp email trong token). Dùng để phân quyền tab.
+    function isAdmin() {
+      return signedIn() && request.auth.token.email == 'admin@gmail.com';
+    }
+
     function docPath(collectionName, id) {
       return /databases/$(database)/documents/$(collectionName)/$(id);
     }
@@ -78,10 +83,21 @@ service cloud.firestore {
         && getAfter(docPath('usernames', request.resource.data.username)).data.uid == uid;
 
       // Username KHÔNG được đổi.
-      allow update: if isOwner(uid)
-        && changedOnly(['displayName', 'photoUrl', 'lastSeenAt'])
-        && isValidDisplayName(request.resource.data.displayName)
-        && (request.resource.data.photoUrl == null || request.resource.data.photoUrl is string);
+      // - Chủ sở hữu: sửa tên hiển thị / ảnh / lastSeenAt.
+      // - Admin: đặt allowedTabs (phân quyền tab) hoặc allowedSettings
+      //   (phân quyền mục Cài đặt) cho bất kỳ tài khoản nào.
+      allow update: if (isOwner(uid)
+          && changedOnly(['displayName', 'photoUrl', 'lastSeenAt'])
+          && isValidDisplayName(request.resource.data.displayName)
+          && (request.resource.data.photoUrl == null || request.resource.data.photoUrl is string))
+        || (isAdmin()
+          && changedOnly(['allowedTabs'])
+          && request.resource.data.allowedTabs is list
+          && request.resource.data.allowedTabs.hasOnly(['map', 'friends', 'notes']))
+        || (isAdmin()
+          && changedOnly(['allowedSettings'])
+          && request.resource.data.allowedSettings is list
+          && request.resource.data.allowedSettings.hasOnly(['sharing', 'blocked', 'privacy']));
 
       allow delete: if isOwner(uid);
     }
@@ -272,6 +288,27 @@ service cloud.firestore {
         && validLocation(request.resource.data);
 
       allow delete: if isOwner(uid);
+    }
+
+    // ---------------------------------------------------------------- notes
+    // Ghi chú nhanh riêng tư — chỉ chủ sở hữu đọc/ghi.
+    match /notes/{uid}/items/{noteId} {
+      function validNote(d) {
+        return d.text is string && d.text.size() <= 10000;
+      }
+
+      allow read, delete: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['text', 'createdAt', 'updatedAt'])
+        && validNote(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && changedOnly(['text', 'updatedAt'])
+        && validNote(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
     }
   }
 }

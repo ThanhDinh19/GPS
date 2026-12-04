@@ -31,8 +31,8 @@ class SharingFlows {
 
     final proceed = await context.confirm(
       title: 'Cho phép truy cập vị trí',
-      message: 'FMap dùng vị trí để hiển thị bạn trên bản đồ và — chỉ khi bạn bật chia sẻ — '
-          'gửi vị trí mới nhất cho những bạn bè bạn cho phép. FMap không lưu lịch sử di chuyển.',
+      message: 'Notes dùng vị trí để hiển thị bạn trên bản đồ và — chỉ khi bạn bật chia sẻ — '
+          'gửi vị trí mới nhất cho những bạn bè bạn cho phép. Notes không lưu lịch sử di chuyển.',
       confirmText: 'Tiếp tục',
     );
     if (!proceed || !context.mounted) return false;
@@ -43,7 +43,7 @@ class SharingFlows {
       await _openSettingsDialog(
         context,
         title: 'Cần quyền vị trí',
-        message: 'Hãy mở Cài đặt và cấp quyền vị trí cho FMap.',
+        message: 'Hãy mở Cài đặt và cấp quyền vị trí cho Notes.',
       );
     } else if (!permissions.hasForeground) {
       context.showSnack('Cần quyền vị trí để dùng tính năng này');
@@ -59,7 +59,7 @@ class SharingFlows {
     if (!permissions.serviceEnabled) {
       final open = await context.confirm(
         title: 'GPS đang tắt',
-        message: 'Bật dịch vụ vị trí (GPS) để FMap có thể lấy vị trí của bạn.',
+        message: 'Bật dịch vụ vị trí (GPS) để Notes có thể lấy vị trí của bạn.',
         confirmText: 'Mở cài đặt',
       );
       if (open) await permissions.openLocationSettings();
@@ -96,11 +96,11 @@ class SharingFlows {
       final proceed = await context.confirm(
         title: 'Cập nhật khi chạy nền',
         message: _isAndroid
-            ? 'Để tiếp tục gửi vị trí khi bạn thoát app hoặc khóa màn hình, FMap cần quyền vị trí '
+            ? 'Để tiếp tục gửi vị trí khi bạn thoát app hoặc khóa màn hình, Notes cần quyền vị trí '
                 '"Cho phép mọi lúc".\n\nỞ màn hình tiếp theo, chọn Quyền › Vị trí › "Cho phép mọi lúc". '
                 'Khi chia sẻ chạy nền, điện thoại luôn hiển thị một thông báo để bạn biết và có thể tắt bất cứ lúc nào.'
             : 'Để tiếp tục gửi vị trí khi app chạy nền hoặc khóa màn hình, hãy chọn "Luôn luôn" cho quyền vị trí. '
-                'iOS sẽ hiển thị biểu tượng vị trí khi FMap đang dùng vị trí ở chế độ nền.',
+                'iOS sẽ hiển thị biểu tượng vị trí khi Notes đang dùng vị trí ở chế độ nền.',
         confirmText: 'Tiếp tục',
       );
       if (!proceed || !context.mounted) return;

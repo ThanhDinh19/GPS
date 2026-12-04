@@ -23,7 +23,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
       '2. Mục đích sử dụng',
       'Vị trí chỉ được dùng để hiển thị cho những người bạn mà bạn đã chấp nhận kết bạn và cho phép xem, '
           'và để tính đường đi khi một trong những người bạn đó chọn xem đường tới bạn. '
-          'FMap không bán dữ liệu, không dùng vị trí cho quảng cáo và không phân tích hành vi.',
+          'Notes không bán dữ liệu, không dùng vị trí cho quảng cáo và không phân tích hành vi.',
     ),
     (
       '3. Ai xem được vị trí của bạn',
@@ -35,7 +35,8 @@ class PrivacyPolicyScreen extends StatelessWidget {
       '4. Lưu trữ và thời hạn',
       '• Chỉ lưu MỘT vị trí mới nhất — không lưu lịch sử di chuyển.\n'
           '• Khi bạn tắt chia sẻ, vị trí đã lưu trên máy chủ bị xóa.\n'
-          '• Khi bạn xóa tài khoản, toàn bộ hồ sơ, vị trí, cấu hình chia sẻ, quan hệ bạn bè, lời mời và danh sách chặn bị xóa.',
+          '• Nếu muốn xóa tài khoản cùng toàn bộ dữ liệu (hồ sơ, vị trí, cấu hình chia sẻ, quan hệ bạn bè, '
+          'lời mời và danh sách chặn), hãy liên hệ nhà phát triển (mục 8).',
     ),
     (
       '5. Cập nhật khi chạy nền',
@@ -47,11 +48,11 @@ class PrivacyPolicyScreen extends StatelessWidget {
     (
       '6. Quyền của bạn',
       'Bạn có thể xem và sửa hồ sơ, bật/tắt chia sẻ, chọn người được xem, chặn người dùng, '
-          'thu hồi quyền vị trí trong Cài đặt hệ thống và xóa vĩnh viễn tài khoản trong mục Cài đặt.',
+          'thu hồi quyền vị trí trong Cài đặt hệ thống và yêu cầu nhà phát triển xóa tài khoản.',
     ),
     (
       '7. Điều khoản sử dụng',
-      'Không dùng FMap để theo dõi người khác khi chưa có sự đồng ý. Không giả mạo, quấy rối hoặc gửi lời mời hàng loạt. '
+      'Không dùng Notes để theo dõi người khác khi chưa có sự đồng ý. Không giả mạo, quấy rối hoặc gửi lời mời hàng loạt. '
           'Chúng tôi có thể khóa tài khoản vi phạm.',
     ),
     (

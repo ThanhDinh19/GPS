@@ -12,10 +12,6 @@ abstract class AuthRepository {
   Future<void> register({required String email, required String password});
   Future<void> sendPasswordReset(String email);
   Future<void> signOut();
-
-  /// Xác thực lại trước thao tác nhạy cảm (xóa tài khoản).
-  Future<void> reauthenticate(String password);
-  Future<void> deleteCurrentUser();
 }
 
 class FirebaseAuthRepository implements AuthRepository {
@@ -48,20 +44,4 @@ class FirebaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signOut() => _auth.signOut();
-
-  @override
-  Future<void> reauthenticate(String password) async {
-    final user = _auth.currentUser;
-    final email = user?.email;
-    if (user == null || email == null) {
-      throw FirebaseAuthException(code: 'requires-recent-login');
-    }
-    final credential = EmailAuthProvider.credential(email: email, password: password);
-    await user.reauthenticateWithCredential(credential);
-  }
-
-  @override
-  Future<void> deleteCurrentUser() async {
-    await _auth.currentUser?.delete();
-  }
 }

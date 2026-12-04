@@ -40,6 +40,25 @@ class UserRepository {
 
   AppUser? cached(String uid) => _cache[uid];
 
+  /// Tất cả hồ sơ (dùng cho màn Phân quyền của admin).
+  Stream<List<AppUser>> watchAllUsers() {
+    return _users.orderBy('displayName').snapshots().map(
+          (snap) => snap.docs.map((d) => AppUser.fromMap(d.id, d.data())).toList(),
+        );
+  }
+
+  /// Admin đặt danh sách tab được phép cho một tài khoản.
+  Future<void> setAllowedTabs(String uid, List<String> tabs) async {
+    await _users.doc(uid).update({'allowedTabs': tabs});
+    _cache.remove(uid);
+  }
+
+  /// Admin đặt danh sách mục Cài đặt được phép cho một tài khoản.
+  Future<void> setAllowedSettings(String uid, List<String> settings) async {
+    await _users.doc(uid).update({'allowedSettings': settings});
+    _cache.remove(uid);
+  }
+
   Future<AppUser?> getUser(String uid, {bool forceRefresh = false}) async {
     if (!forceRefresh && _cache.containsKey(uid)) return _cache[uid];
     final snap = await _users.doc(uid).get();

@@ -5,7 +5,6 @@ import 'package:gps/data/models/friend_request.dart';
 import 'package:gps/data/models/friendship.dart';
 import 'package:gps/data/models/sharing_settings.dart';
 import 'package:gps/data/models/user_location.dart';
-import 'package:gps/data/repositories/account_repository.dart';
 import 'package:gps/data/repositories/friend_repository.dart';
 import 'package:gps/data/repositories/location_repository.dart';
 import 'package:gps/data/repositories/user_repository.dart';
@@ -71,34 +70,7 @@ class FakeAuthRepository implements AuthRepository {
   @override
   Future<void> signOut() async => _controller.add(uid = null);
 
-  Object? reauthError;
-
-  @override
-  Future<void> reauthenticate(String password) async {
-    if (reauthError != null) throw reauthError!;
-  }
-
-  bool deleted = false;
-
-  /// Giống thiết bị thật: phát sự kiện "đã đăng xuất" rồi mới hoàn tất (độ trễ mạng),
-  /// nên router kịp chuyển trang TRƯỚC khi luồng xóa tài khoản chạy tiếp.
-  @override
-  Future<void> deleteCurrentUser() async {
-    deleted = true;
-    _controller.add(uid = null);
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-  }
-
   void emit(String? newUid) => _controller.add(uid = newUid);
-}
-
-class FakeAccountRepository implements AccountRepository {
-  final deletedUids = <String>[];
-
-  @override
-  Future<void> deleteUserData({required String uid, required String? username}) async {
-    deletedUids.add(uid);
-  }
 }
 
 class FakeUserRepository implements UserRepository {

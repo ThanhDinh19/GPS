@@ -9,6 +9,8 @@ class AppUser {
     this.photoUrl,
     this.createdAt,
     this.lastSeenAt,
+    this.allowedTabs,
+    this.allowedSettings,
   });
 
   final String uid;
@@ -18,7 +20,17 @@ class AppUser {
   final DateTime? createdAt;
   final DateTime? lastSeenAt;
 
+  /// Các key tab admin cho phép tài khoản này xem (vd `['map','notes']`).
+  /// `null` = chưa phân quyền → thấy tất cả tab.
+  final List<String>? allowedTabs;
+
+  /// Các key mục Cài đặt admin cho phép tài khoản này xem (vd `['sharing','privacy']`).
+  /// `null` = chưa phân quyền → thấy tất cả mục.
+  final List<String>? allowedSettings;
+
   factory AppUser.fromMap(String uid, Map<String, dynamic> data) {
+    final tabs = data['allowedTabs'];
+    final settings = data['allowedSettings'];
     return AppUser(
       uid: uid,
       username: (data['username'] as String?) ?? '',
@@ -26,6 +38,8 @@ class AppUser {
       photoUrl: data['photoUrl'] as String?,
       createdAt: readDate(data['createdAt']),
       lastSeenAt: readDate(data['lastSeenAt']),
+      allowedTabs: tabs is List ? tabs.whereType<String>().toList() : null,
+      allowedSettings: settings is List ? settings.whereType<String>().toList() : null,
     );
   }
 
@@ -48,6 +62,8 @@ class AppUser {
       photoUrl: photoUrl ?? this.photoUrl,
       createdAt: createdAt,
       lastSeenAt: lastSeenAt,
+      allowedTabs: allowedTabs,
+      allowedSettings: allowedSettings,
     );
   }
 }

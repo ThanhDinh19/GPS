@@ -7,7 +7,7 @@ import '../../../shared/extensions/context_extensions.dart';
 import '../../../shared/widgets/user_avatar.dart';
 import '../../auth/application/session_controller.dart';
 import '../../location_sharing/application/sharing_controller.dart';
-import 'delete_account_flow.dart';
+import '../../permissions/tab_access.dart';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key});
@@ -17,7 +17,10 @@ class SettingsScreen extends StatelessWidget {
     final session = context.watch<SessionController>();
     final sharing = context.watch<SharingController>();
     final user = session.user;
-    final scheme = Theme.of(context).colorScheme;
+    final allowedSettings = session.allowedSettings;
+    final isAdmin = session.isAdmin;
+    bool canSee(SettingsItem item) =>
+        canSeeSetting(item, allowedKeys: allowedSettings, isAdmin: isAdmin);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Cài đặt')),
@@ -33,27 +36,40 @@ class SettingsScreen extends StatelessWidget {
             onTap: () => context.push('/settings/profile'),
           ),
           const Divider(),
-          ListTile(
-            leading: const Icon(Icons.share_location),
-            title: const Text('Chia sẻ vị trí'),
-            subtitle: Text(sharing.sharingEnabled
-                ? 'Đang bật${sharing.backgroundEnabled ? ' · cập nhật khi chạy nền' : ''}'
-                : 'Đang tắt'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/sharing'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.block),
-            title: const Text('Người dùng đã chặn'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/settings/blocked'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.privacy_tip_outlined),
-            title: const Text('Quyền riêng tư & Điều khoản'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => context.push('/privacy'),
-          ),
+          if (canSee(SettingsItem.sharing))
+            ListTile(
+              leading: const Icon(Icons.share_location),
+              title: const Text('Chia sẻ vị trí'),
+              subtitle: Text(sharing.sharingEnabled
+                  ? 'Đang bật${sharing.backgroundEnabled ? ' · cập nhật khi chạy nền' : ''}'
+                  : 'Đang tắt'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/sharing'),
+            ),
+          if (canSee(SettingsItem.blocked))
+            ListTile(
+              leading: const Icon(Icons.block),
+              title: const Text('Người dùng đã chặn'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/blocked'),
+            ),
+          if (canSee(SettingsItem.privacy))
+            ListTile(
+              leading: const Icon(Icons.privacy_tip_outlined),
+              title: const Text('Quyền riêng tư & Điều khoản'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/privacy'),
+            ),
+          if (session.isAdmin) ...[
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.admin_panel_settings_outlined),
+              title: const Text('Phân quyền'),
+              subtitle: const Text('Chọn tab và mục cài đặt mỗi tài khoản được xem'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/settings/permissions'),
+            ),
+          ],
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout),
@@ -68,12 +84,6 @@ class SettingsScreen extends StatelessWidget {
                 await context.runGuarded(session.signOut);
               }
             },
-          ),
-          ListTile(
-            leading: Icon(Icons.delete_forever_outlined, color: scheme.error),
-            title: Text('Xóa tài khoản', style: TextStyle(color: scheme.error)),
-            subtitle: const Text('Xóa vĩnh viễn tài khoản và toàn bộ dữ liệu'),
-            onTap: () => DeleteAccountFlow.start(context),
           ),
           const SizedBox(height: 24),
           Center(

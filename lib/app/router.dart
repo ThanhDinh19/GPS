@@ -13,6 +13,10 @@ import '../features/friends/presentation/groups_screen.dart';
 import '../features/friends/presentation/search_users_screen.dart';
 import '../features/location_sharing/presentation/sharing_settings_screen.dart';
 import '../features/map/presentation/map_screen.dart';
+import '../features/notes/presentation/note_editor_screen.dart';
+import '../features/notes/presentation/notes_screen.dart';
+import '../features/permissions/presentation/permissions_screen.dart';
+import '../features/permissions/tab_access.dart';
 import '../features/profile/presentation/edit_profile_screen.dart';
 import '../features/profile/presentation/setup_profile_screen.dart';
 import '../features/settings/presentation/privacy_policy_screen.dart';
@@ -21,11 +25,17 @@ import 'home_shell.dart';
 
 const _authRoutes = {'/login', '/register', '/forgot-password'};
 
+/// Tab đầu tiên tài khoản hiện tại được phép xem.
+String _firstTabLocation(SessionController session) {
+  final tabs = visibleTabs(allowedKeys: session.allowedTabs, isAdmin: session.isAdmin);
+  return tabs.first.location;
+}
+
 /// Điều hướng theo trạng thái phiên:
 /// - Đang kiểm tra → /splash
 /// - Chưa đăng nhập → /login, /register, /forgot-password
 /// - Đã đăng nhập, chưa có hồ sơ → /setup-profile
-/// - Sẵn sàng → các tab chính (/map, /friends, /settings)
+/// - Sẵn sàng → các tab chính (/map, /friends, /notes, /settings) theo quyền được cấp
 /// `/privacy` truy cập được ở mọi trạng thái.
 GoRouter createRouter(SessionController session, GlobalKey<NavigatorState> rootKey) {
   return GoRouter(
@@ -44,7 +54,25 @@ GoRouter createRouter(SessionController session, GlobalKey<NavigatorState> rootK
           return loc == '/setup-profile' ? null : '/setup-profile';
         case SessionStatus.ready:
           if (_authRoutes.contains(loc) || loc == '/splash' || loc == '/setup-profile') {
-            return '/map';
+            return _firstTabLocation(session);
+          }
+          // Màn Phân quyền chỉ dành cho admin.
+          if (loc.startsWith('/settings/permissions') && !session.isAdmin) {
+            return '/settings';
+          }
+          // Chặn truy cập tab chưa được cấp quyền.
+          final tab = AppTab.ofLocation(loc);
+          if (tab != null) {
+            final tabs = visibleTabs(allowedKeys: session.allowedTabs, isAdmin: session.isAdmin);
+            if (!tabs.contains(tab)) return tabs.first.location;
+          }
+          // Chặn truy cập mục Cài đặt chưa được cấp quyền (vd /settings/sharing).
+          // Lưu ý: /privacy đã được cho qua ở đầu hàm nên không bị chặn.
+          final setting = SettingsItem.ofLocation(loc);
+          if (setting != null &&
+              !canSeeSetting(setting,
+                  allowedKeys: session.allowedSettings, isAdmin: session.isAdmin)) {
+            return '/settings';
           }
           return null;
       }
@@ -77,12 +105,26 @@ GoRouter createRouter(SessionController session, GlobalKey<NavigatorState> rootK
           ]),
           StatefulShellBranch(routes: [
             GoRoute(
+              path: '/notes',
+              builder: (_, _) => const NotesScreen(),
+              routes: [
+                GoRoute(
+                  path: 'edit',
+                  builder: (_, state) =>
+                      NoteEditorScreen(noteId: state.uri.queryParameters['id']),
+                ),
+              ],
+            ),
+          ]),
+          StatefulShellBranch(routes: [
+            GoRoute(
               path: '/settings',
               builder: (_, _) => const SettingsScreen(),
               routes: [
                 GoRoute(path: 'profile', builder: (_, _) => const EditProfileScreen()),
                 GoRoute(path: 'sharing', builder: (_, _) => const SharingSettingsScreen()),
                 GoRoute(path: 'blocked', builder: (_, _) => const BlockedUsersScreen()),
+                GoRoute(path: 'permissions', builder: (_, _) => const PermissionsScreen()),
                 GoRoute(
                   path: 'groups',
                   builder: (_, _) => const GroupsScreen(),
