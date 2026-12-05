@@ -28,9 +28,17 @@ class SharingSettings {
     this.updatedAt,
   });
 
-  /// Mặc định: KHÔNG chia sẻ cho tới khi người dùng chủ động bật.
+  /// Placeholder rỗng (tắt) — dùng trước khi tải xong cấu hình.
   static const initial = SharingSettings(
     sharingEnabled: false,
+    mode: SharingMode.all,
+    allowedViewerUids: [],
+  );
+
+  /// Mặc định cho tài khoản CHƯA từng cấu hình: BẬT sẵn chia sẻ cho mọi bạn bè,
+  /// để người dùng không phải tự vào bật. Controller tạo bản này khi chưa có document.
+  static const defaultOn = SharingSettings(
+    sharingEnabled: true,
     mode: SharingMode.all,
     allowedViewerUids: [],
   );

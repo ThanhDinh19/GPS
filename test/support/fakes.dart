@@ -137,8 +137,14 @@ class FakeLocationRepository implements LocationRepository {
   final uploads = <LocationSample>[];
   int deletes = 0;
 
+  /// Giá trị trả về cho [getSharing]; non-null để controller không tự ghi mặc định trong test.
+  SharingSettings? seed = SharingSettings.initial;
+
   @override
   Stream<SharingSettings> watchSharing(String uid) => sharing.stream;
+
+  @override
+  Future<SharingSettings?> getSharing(String uid) async => seed;
 
   @override
   Future<void> saveSharing(String uid, SharingSettings settings) async {

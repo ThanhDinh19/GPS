@@ -58,6 +58,21 @@ class SharingController extends ChangeNotifier {
     }, onError: (Object e, StackTrace st) {
       AppLogger.error('Sharing', 'Lỗi tải cấu hình chia sẻ', e, st);
     });
+    _ensureDefault(uid);
+  }
+
+  /// Lần đầu dùng (chưa có cấu hình trên server) → bật sẵn chia sẻ và tạo document,
+  /// để Security Rules cho phép gửi vị trí. KHÔNG ghi đè lựa chọn người dùng đã lưu.
+  Future<void> _ensureDefault(String uid) async {
+    try {
+      final existing = await _repo.getSharing(uid);
+      if (_uid != uid) return; // đã đổi tài khoản trong lúc chờ
+      if (existing == null) {
+        await _repo.saveSharing(uid, SharingSettings.defaultOn);
+      }
+    } catch (e) {
+      AppLogger.warn('Sharing', 'Không tạo được cấu hình chia sẻ mặc định', e);
+    }
   }
 
   /// Gọi khi danh sách nhóm thay đổi (từ FriendGroupsController).

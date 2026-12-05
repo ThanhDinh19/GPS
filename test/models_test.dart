@@ -55,9 +55,15 @@ void main() {
   });
 
   group('SharingSettings', () {
-    test('mặc định KHÔNG chia sẻ', () {
+    test('placeholder initial KHÔNG chia sẻ', () {
       expect(SharingSettings.initial.sharingEnabled, isFalse);
       expect(SharingSettings.initial.allows('x'), isFalse);
+    });
+
+    test('defaultOn: bật sẵn chia sẻ cho mọi bạn bè', () {
+      expect(SharingSettings.defaultOn.sharingEnabled, isTrue);
+      expect(SharingSettings.defaultOn.mode, SharingMode.all);
+      expect(SharingSettings.defaultOn.allows('anyone'), isTrue);
     });
 
     test('allows theo chế độ', () {

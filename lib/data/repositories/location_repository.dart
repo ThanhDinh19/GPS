@@ -21,8 +21,16 @@ class LocationRepository {
   Stream<SharingSettings> watchSharing(String uid) {
     return _sharingRef(uid).snapshots().map((snap) {
       final data = snap.data();
-      return data == null ? SharingSettings.initial : SharingSettings.fromMap(data);
+      // Chưa có cấu hình → hiển thị MẶC ĐỊNH BẬT (controller sẽ tạo document tương ứng).
+      return data == null ? SharingSettings.defaultOn : SharingSettings.fromMap(data);
     });
+  }
+
+  /// Đọc một lần cấu hình chia sẻ; `null` nếu tài khoản chưa có document.
+  Future<SharingSettings?> getSharing(String uid) async {
+    final snap = await _sharingRef(uid).get();
+    final data = snap.data();
+    return data == null ? null : SharingSettings.fromMap(data);
   }
 
   Future<void> saveSharing(String uid, SharingSettings settings) {
